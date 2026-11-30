@@ -15,6 +15,8 @@ limitations under the License.
 package builder
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/blang/semver/v4"
@@ -103,5 +105,27 @@ func TestDefaultGCC(t *testing.T) {
 		if test.expectedGCC.NE(selectedGCC) {
 			t.Fatalf("SelectedGCC (%s) != expectedGCC (%s) with kernelrelease: '%v'", selectedGCC, test.expectedGCC, test.config)
 		}
+	}
+}
+
+func TestGetResolvingURLs(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/pool/linux-headers.deb" {
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	// srv.URL has an explicit port, as a local kernel headers mirror would.
+	got, err := GetResolvingURLs([]string{
+		srv.URL + "/pool/missing.deb",
+		srv.URL + "/pool/sub/../linux-headers.deb",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := srv.URL + "/pool/linux-headers.deb"
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("got %v, want [%s]", got, want)
 	}
 }
