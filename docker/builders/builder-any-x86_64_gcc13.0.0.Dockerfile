@@ -46,3 +46,10 @@ RUN curl -L -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/downl
 
 # Properly create soft links
 RUN ln -s /usr/bin/gcc /usr/bin/gcc-13.0.0
+
+# Debian kernels >= 6.12 set CROSS_COMPILE to the <arch>-linux-gnu- triplet in
+# their headers, so the kernel build looks for e.g. x86_64-linux-gnu-ld. Fedora's
+# binutils only ships the plain names, so add the triplet-prefixed ones.
+RUN for tool in addr2line ar as c++filt elfedit ld ld.bfd nm objcopy objdump ranlib readelf size strings strip; do \
+		ln -s /usr/bin/$tool /usr/bin/$(uname -m)-linux-gnu-$tool; \
+	done
