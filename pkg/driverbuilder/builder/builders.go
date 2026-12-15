@@ -396,11 +396,10 @@ func resolveURLReference(u string) string {
 	if err != nil {
 		panic(err)
 	}
-	base, err := url.Parse(uu.Host)
-	if err != nil {
-		panic(err)
-	}
-	return base.ResolveReference(uu).String()
+	// uu is absolute, so ResolveReference ignores the base and only removes
+	// the "." and ".." path segments. Do not parse uu.Host as the base:
+	// a host with a port (e.g. "mirror:8080") is not a valid URL reference.
+	return uu.ResolveReference(uu).String()
 }
 
 func GetResolvingURLs(urls []string) ([]string, error) {
